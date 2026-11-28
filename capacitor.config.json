@@ -1,0 +1,12 @@
+{
+  "appId": "com.infinitymen2.mychurch",
+  "appName": "My Church",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

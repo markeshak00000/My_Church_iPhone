@@ -1,0 +1,2 @@
+My Church 6.0.0
+Original React UI edition
