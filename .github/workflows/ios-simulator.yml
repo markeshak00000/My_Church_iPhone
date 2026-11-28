@@ -1,0 +1,49 @@
+name: Build My Church iOS Simulator App
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build-ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install
+      - name: Build web files
+        run: npm run build:web
+      - name: Generate iOS native project
+        run: npx cap add ios
+      - name: Apply iOS launcher icons
+        run: |
+          python3 -m pip install --upgrade pip pillow
+          python3 scripts/generate-native-icons.py ios
+      - name: Sync Capacitor
+        run: npx cap sync ios
+      - name: Build unsigned simulator app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: |
+          cd build/ios/Build/Products/Debug-iphonesimulator
+          ditto -c -k --sequesterRsrc --keepParent App.app My-Church-iOS-Simulator.zip
+      - name: Upload simulator package
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-church-ios-simulator
+          path: build/ios/Build/Products/Debug-iphonesimulator/My-Church-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
