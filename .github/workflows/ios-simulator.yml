@@ -11,22 +11,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: npm install
+
       - name: Build web files
         run: npm run build:web
+
       - name: Generate iOS native project
         run: npx cap add ios
-      - name: Apply iOS launcher icons
+
+      - name: Install Pillow and generate iOS icons
         run: |
-          python3 -m pip install --upgrade pip pillow
-          python3 scripts/generate-native-icons.py ios
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-native-icons.py ios
+
       - name: Sync Capacitor
         run: npx cap sync ios
+
       - name: Build unsigned simulator app
         run: |
           xcodebuild -project ios/App/App.xcodeproj \
@@ -36,10 +48,12 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO build
+
       - name: Package simulator app
         run: |
           cd build/ios/Build/Products/Debug-iphonesimulator
           ditto -c -k --sequesterRsrc --keepParent App.app My-Church-iOS-Simulator.zip
+
       - name: Upload simulator package
         uses: actions/upload-artifact@v4
         with:
